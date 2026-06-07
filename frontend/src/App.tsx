@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Box, Button, Chip, CssBaseline, Paper, ThemeProvider, Typography, createTheme } from "@mui/material";
+import { Box, Button, Chip, CssBaseline, Paper, ThemeProvider, Typography, createTheme, Tabs, Tab } from "@mui/material";
 import { fetchOverview } from "./api/client";
 import { APP_CODE, APP_NAME, APP_THEME } from "./constants/app";
 import { REQUEST_MESSAGES } from "./constants/messages";
@@ -8,6 +8,7 @@ import type { OverviewResponse } from "./types";
 import { FeatureStrip } from "./components/FeatureStrip";
 import { MetricGrid } from "./components/MetricGrid";
 import { OperationsTable } from "./components/OperationsTable";
+import { PointDashboard } from "./components/PointDashboard";
 
 const theme = createTheme({
   palette: {
@@ -20,9 +21,21 @@ const theme = createTheme({
   typography: { fontFamily: '"Avenir Next", "Gill Sans", "Segoe UI", sans-serif' },
 });
 
+interface TabPanelProps {
+  children?: React.ReactNode;
+  value: number;
+  index: number;
+}
+
+function TabPanel({ children, value, index }: TabPanelProps) {
+  if (value !== index) return null;
+  return <Box>{children}</Box>;
+}
+
 export default function App() {
   const [overview, setOverview] = useState<OverviewResponse>(createFallbackOverview());
   const [notice, setNotice] = useState(REQUEST_MESSAGES.overviewFallback);
+  const [activeTab, setActiveTab] = useState(0);
 
   useEffect(() => {
     fetchOverview()
@@ -44,21 +57,48 @@ export default function App() {
           </div>
           <Button variant="contained" href={REQUEST_MESSAGES.healthPath}>API Health</Button>
         </header>
-        <section className="workspace">
-          <div className="lead-grid">
-            <Paper className="hero-panel" elevation={0}>
-              <Chip label={notice} sx={{ mb: 2 }} />
-              <Typography variant="h4" component="h2" gutterBottom>{overview.appName}</Typography>
-              <Typography>{overview.description}</Typography>
-            </Paper>
-            <MetricGrid items={overview.kpis} />
-          </div>
-          <FeatureStrip items={overview.features} />
-          <Box className="work-panel">
-            <Typography variant="h5" gutterBottom>运营任务流</Typography>
-            <OperationsTable records={overview.records} />
-          </Box>
-        </section>
+
+        <Box sx={{ mb: 2 }}>
+          <Tabs
+            value={activeTab}
+            onChange={(_, newValue) => setActiveTab(newValue)}
+            sx={{
+              "& .MuiTab-root": {
+                textTransform: "none",
+                fontWeight: 600,
+                fontSize: 15,
+                minHeight: 48,
+              },
+            }}
+          >
+            <Tab label="工作台" />
+            <Tab label="积分账户" />
+          </Tabs>
+        </Box>
+
+        <TabPanel value={activeTab} index={0}>
+          <section className="workspace">
+            <div className="lead-grid">
+              <Paper className="hero-panel" elevation={0}>
+                <Chip label={notice} sx={{ mb: 2 }} />
+                <Typography variant="h4" component="h2" gutterBottom>{overview.appName}</Typography>
+                <Typography>{overview.description}</Typography>
+              </Paper>
+              <MetricGrid items={overview.kpis} />
+            </div>
+            <FeatureStrip items={overview.features} />
+            <Box className="work-panel">
+              <Typography variant="h5" gutterBottom>运营任务流</Typography>
+              <OperationsTable records={overview.records} />
+            </Box>
+          </section>
+        </TabPanel>
+
+        <TabPanel value={activeTab} index={1}>
+          <section className="workspace">
+            <PointDashboard />
+          </section>
+        </TabPanel>
       </main>
     </ThemeProvider>
   );
